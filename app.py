@@ -307,7 +307,26 @@ with map_col:  # Наполняем левую колонку.
         if min_val < max_val:  # Легенда нужна, когда значения различаются.
             colormap.add_to(m)  # Показываем легенду при разных значениях индекса.
 
-        folium.LayerControl().add_to(m)  # Переключатель слоёв.
+        with control_col:  # Показываем управление отбором в правой панели.
+    threshold = st.slider(  # Создаём ползунок порога.
+        "Порог индекса",  # Подпись элемента на странице.
+        min_value=-1.0,  # Нижняя граница ползунка.
+        max_value=1.0,  # Верхняя граница ползунка.
+        value=-0.25,  # Начальный порог: нижняя треть распределения индекса.
+        step=0.05,  # Шаг изменения порога.
+        key="low_index_threshold",  # Уникальный ключ ползунка.
+    )
+    low_cells = results_geo[results_geo["index_score"] < threshold]  # Строки с индексом ниже порога.
+    low_count = len(low_cells)  # Число отобранных ячеек.
+    st.caption(f"Ниже порога: {low_count} из {len(results_geo)}")  # Показываем размер отбора.
+
+if not low_cells.empty:  # Добавляем слой при наличии отобранных ячеек.
+    folium.GeoJson(  # Создаём слой выделенных контуров.
+        low_cells.to_json(),  # Передаём геометрию только отобранных ячеек.
+        name="Ячейки ниже порога",  # Название в переключателе карты.
+        style_function=lambda _: {"color": "#253b80", "weight": 4, "fill": False},  # Синий контур без заливки.
+        interactive=False,  # Сохраняем подсказки основного слоя.
+    ).add_to(m)  # Добавляем контуры на карту.folium.LayerControl().add_to(m)  # Переключатель слоёв.
         west, south, east, north = results_geo.total_bounds  # Получаем границы гексагонального слоя.
         m.fit_bounds([[south, west], [north, east]], padding=(30, 30), max_zoom=15)  # Подбираем масштаб под результат и оставляем поля по краям.
 
@@ -362,3 +381,4 @@ with control_col:  # Размещаем состояние расчёта в п�
 
     if st.session_state.analysis_error:  # Проверяем, сохранилось ли сообщение об ошибке.
         status_placeholder.error(st.session_state.analysis_error)  # Показываем сообщение в выделенном месте.
+
